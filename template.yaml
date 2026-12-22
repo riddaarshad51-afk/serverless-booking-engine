@@ -42,8 +42,16 @@ Resources:
 
   CreateBookingFunction:
     Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        EntryPoints: [src/index.ts]
+        Target: es2022
+        Minify: false
+        Sourcemap: true
     Properties:
-      Handler: src/index.createBooking
+      CodeUri: .
+      Handler: index.createBooking
       Events:
         Api:
           Type: HttpApi
@@ -58,8 +66,16 @@ Resources:
 
   GetBookingFunction:
     Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        EntryPoints: [src/index.ts]
+        Target: es2022
+        Minify: false
+        Sourcemap: true
     Properties:
-      Handler: src/index.getBooking
+      CodeUri: .
+      Handler: index.getBooking
       Events:
         Api:
           Type: HttpApi
@@ -72,8 +88,16 @@ Resources:
 
   ProcessBookingFunction:
     Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        EntryPoints: [src/index.ts]
+        Target: es2022
+        Minify: false
+        Sourcemap: true
     Properties:
-      Handler: src/index.processBooking
+      CodeUri: .
+      Handler: index.processBooking
       Events:
         Queue:
           Type: SQS
