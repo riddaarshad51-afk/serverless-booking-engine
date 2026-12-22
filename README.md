@@ -1,6 +1,8 @@
 # Serverless Booking Engine
 
-An event-driven booking pipeline on **AWS Lambda + DynamoDB + SQS**, extracted from patterns I've run in production on travel booking systems: accept fast, confirm asynchronously, and let the database — not application code — enforce idempotency.
+> **Demo project.** It has automated tests that use in-memory fakes, and it has not been deployed to AWS. It is not code from a client or employer system.
+
+An event-driven booking pipeline on **AWS Lambda + DynamoDB + SQS**: accept fast, confirm asynchronously, and let the database — not application code — enforce idempotency.
 
 ```mermaid
 flowchart LR
@@ -21,7 +23,7 @@ flowchart LR
 - **Idempotency belongs to the database.** The accept step does a DynamoDB **conditional put** on the idempotency key: two concurrent retries can't both win. Replays return the original booking with `200`.
 - **At-least-once is handled, not hoped away.** The SQS consumer skips bookings already past `pending` (redelivery-safe), reports **partial batch failures** so one bad message doesn't requeue ten good ones, and after 5 attempts a message lands in the **DLQ** for a human.
 - **Explicit state machine.** `pending → confirmed | failed | cancelled` — every transition goes through one function that throws on illegal jumps.
-- **Hexagonal handlers.** Lambdas depend on `BookingStore` / `EventPublisher` / `SupplierClient` interfaces. AWS adapters implement them in production; in-memory fakes in tests. The whole pipeline is tested **without a single AWS call**.
+- **Hexagonal handlers.** Lambdas depend on `BookingStore` / `EventPublisher` / `SupplierClient` interfaces. AWS adapters implement them for deployment; in-memory fakes in tests. The whole pipeline is tested **without a single AWS call**.
 
 ## Layout
 
@@ -40,7 +42,7 @@ test/                 pipeline tests with fakes (9 tests)
 
 ```bash
 npm install
-npm test        # full pipeline: accept, replay, confirm, reject, retry, DLQ path
+npm test        # accept, replay, confirm, reject, retry
 ```
 
 ## Deploy (optional)
