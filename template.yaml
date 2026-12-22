@@ -1,0 +1,90 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  serverless-booking-engine: idempotent accept + async confirmation pipeline
+  (API Gateway -> Lambda -> DynamoDB + SQS -> Lambda), with a DLQ.
+
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    Timeout: 15
+    MemorySize: 256
+    Architectures: [arm64]
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref BookingsTable
+        QUEUE_URL: !Ref BookingQueue
+
+Resources:
+  BookingsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+
+  BookingQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      VisibilityTimeout: 90
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt BookingDLQ.Arn
+        maxReceiveCount: 5
+
+  BookingDLQ:
+    Type: AWS::SQS::Queue
+    Properties:
+      MessageRetentionPeriod: 1209600 # 14 days to investigate
+
+  CreateBookingFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/index.createBooking
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            Path: /bookings
+            Method: POST
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref BookingsTable
+        - SQSSendMessagePolicy:
+            QueueName: !GetAtt BookingQueue.QueueName
+
+  GetBookingFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/index.getBooking
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            Path: /bookings/{id}
+            Method: GET
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref BookingsTable
+
+  ProcessBookingFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/index.processBooking
+      Events:
+        Queue:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt BookingQueue.Arn
+            BatchSize: 10
+            FunctionResponseTypes: [ReportBatchItemFailures]
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref BookingsTable
+
+Outputs:
+  ApiUrl:
+    Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com"

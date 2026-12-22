@@ -1,0 +1,23 @@
+{
+  "name": "serverless-booking-engine",
+  "version": "1.0.0",
+  "description": "Event-driven booking pipeline on AWS Lambda + DynamoDB + SQS: idempotent accept, async confirmation, explicit state machine",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.712.0",
+    "@aws-sdk/client-sqs": "^3.712.0",
+    "@aws-sdk/lib-dynamodb": "^3.712.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.146",
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}
